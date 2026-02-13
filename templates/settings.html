@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card max-auto" style="max-width: 600px; margin: 0 auto;">
+    <div class="card-header bg-white">
+        <h4 class="mb-0">Global Settings</h4>
+    </div>
+    <div class="card-body">
+        <form method="POST">
+            <h5>SendGrid Configuration</h5>
+            <div class="mb-3">
+                <label class="form-label">SendGrid API Key</label>
+                <input type="password" name="sendgrid_api_key" class="form-control" value="{{ settings.sendgrid_api_key or '' }}" required>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">From Email (Verified Sender)</label>
+                <input type="email" name="from_email" class="form-control" value="{{ settings.from_email or '' }}" placeholder="sender@example.com" required>
+            </div>
+            
+            <div class="text-end mt-4">
+                <button type="submit" class="btn btn-primary">Save Settings</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

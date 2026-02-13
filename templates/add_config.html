@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card max-auto" style="max-width: 800px; margin: 0 auto;">
+    <div class="card-header bg-white">
+        <h4 class="mb-0">Configure New Monitor</h4>
+    </div>
+    <div class="card-body">
+        <form id="configForm" method="POST">
+            <div class="mb-3">
+                <label class="form-label">Monitor Name</label>
+                <input type="text" name="name" class="form-control" placeholder="e.g.  Batch Report" required>
+            </div>
+            
+            <hr>
+            <h5>Database Connection</h5>
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">DB Type</label>
+                    <select name="db_type" id="db_type" class="form-select">
+                        <option value="mysql">MySQL</option>
+                        <option value="postgresql">PostgreSQL</option>
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label">Host</label>
+                    <input type="text" name="db_host" id="db_host" class="form-control" value="localhost" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Port</label>
+                    <input type="number" name="db_port" id="db_port" class="form-control" value="3306" required>
+                </div>
+            </div>
+            <div class="row mb-3">
+                <div class="col-md-4">
+                    <label class="form-label">Username</label>
+                    <input type="text" name="db_user" id="db_user" class="form-control" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Password</label>
+                    <input type="password" name="db_password" id="db_password" class="form-control" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Database Name</label>
+                    <input type="text" name="db_name" id="db_name" class="form-control" required>
+                </div>
+            </div>
+            
+            <button type="button" id="btnTestConn" class="btn btn-outline-secondary mb-3">Test Connection & Fetch Tables</button>
+            
+            <div id="tableSelection" style="display:none;">
+                <hr>
+                <h5>Table & Column Selection</h5>
+                <div class="mb-3">
+                    <label class="form-label">Select Table</label>
+                    <select name="table_name" id="table_name" class="form-select" required></select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Primary ID Column (for email details)</label>
+                    <select name="id_column" id="id_column" class="form-select" required></select>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Status Column</label>
+                        <select name="status_column" id="status_column" class="form-select" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Status Value (Pending State)</label>
+                        <input type="text" name="status_value" class="form-control" placeholder="e.g. csvrequested" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Timestamp Column</label>
+                    <select name="timestamp_column" id="timestamp_column" class="form-select" required></select>
+                </div>
+            </div>
+
+            <hr>
+            <h5>Notification & Threshold</h5>
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Threshold (Hours)</label>
+                    <input type="number" name="threshold_hours" class="form-control" value="2" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Notification Email(s)</label>
+                    <input type="text" name="notification_email" class="form-control" placeholder="e.g. admin@example.com, alerts@example.com" required>
+                    <div class="form-text">Separate multiple emails with commas</div>
+                </div>
+            </div>
+            
+            <div class="text-end">
+                <button type="submit" class="btn btn-primary btn-lg">Start Monitoring</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById('btnTestConn').addEventListener('click', async () => {
+    const formData = new FormData(document.getElementById('configForm'));
+    const data = Object.fromEntries(formData.entries());
+    
+    const response = await fetch('/api/fetch-tables', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+    
+    const result = await response.json();
+    if (result.success) {
+        const tableSelect = document.getElementById('table_name');
+        tableSelect.innerHTML = '<option value="">-- Select Table --</option>';
+        result.tables.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t;
+            opt.textContent = t;
+            tableSelect.appendChild(opt);
+        });
+        document.getElementById('tableSelection').style.display = 'block';
+        alert('Connection successful!');
+    } else {
+        alert('Error: ' + result.error);
+    }
+});
+
+document.getElementById('table_name').addEventListener('change', async (e) => {
+    const tableName = e.target.value;
+    if (!tableName) return;
+    
+    const formData = new FormData(document.getElementById('configForm'));
+    const data = Object.fromEntries(formData.entries());
+    data.table_name = tableName;
+    
+    const response = await fetch('/api/fetch-columns', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+    
+    const result = await response.json();
+    if (result.success) {
+        ['id_column', 'status_column', 'timestamp_column'].forEach(id => {
+            const select = document.getElementById(id);
+            select.innerHTML = '';
+            result.columns.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.textContent = c;
+                select.appendChild(opt);
+            });
+        });
+    }
+});
+</script>
+{% endblock %}
